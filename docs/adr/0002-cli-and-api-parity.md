@@ -34,8 +34,9 @@ reload...) that uvicorn, or any other ASGI server, already provides.
   `carton collection <username>`.
 - The logic lives in the providers, models and shared modules (e.g.
   `carton.auth`). `carton/api.py` and `carton/__main__.py` stay thin: they only
-  parse input, call that logic and format the output (JSON for the API; CSV or
-  JSON for the CLI).
+  parse input, call that logic and format the output in CSV or JSON, with
+  the writers in `carton.formats`. The API chooses the format with the `Accept`
+  header or the `format` query parameter, the CLI with `--format`.
 - The Docker image only runs the API.
 
 ## Consequences

@@ -1,0 +1,149 @@
+<boardgames termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+			<boardgame objectid="33692">
+   <yearpublished>0</yearpublished>
+   <minplayers>2</minplayers>
+   <maxplayers>2</maxplayers>
+   <playingtime>20</playingtime>
+   <minplaytime>20</minplaytime>
+   <maxplaytime>20</maxplaytime>
+   <age>0</age>
+
+   	   <name  sortindex="1">Brandub</name>
+   	   <name primary="true" sortindex="1">Brandubh</name>
+   	   <name  sortindex="1">Irish Brandubh</name>
+   
+   <description>The actual traditional tafl game Brandubh or Brandub bears little or no resemblance to the modern game of the same name published as "Celtic Royal Chess". A leaflet with the rules to this game is linked to Hnefatafl.
+
+</description>
+
+   	   <thumbnail>https://cf.geekdo-images.com/tfD7KFbp-wpKqAkbt6loYw__small/img/cVWrnk0gO2tIK6k24XkOWdAn2wU=/fit-in/200x150/filters:strip_icc()/pic9424947.jpg</thumbnail>
+	   <image>https://cf.geekdo-images.com/tfD7KFbp-wpKqAkbt6loYw__original/img/rIsimr8w6IwybOd1Bgua-YXEd2c=/0x0/filters:format(jpeg)/pic9424947.jpg</image>
+   
+   	   		   <boardgamepublisher objectid="171">(Public Domain)</boardgamepublisher>
+      	   		   <boardgamedesigner objectid="3">(Uncredited)</boardgamedesigner>
+      	   		   <boardgamesubdomain objectid="4666">Abstract Games</boardgamesubdomain>
+      	   		   <boardgamecategory objectid="1009">Abstract Strategy</boardgamecategory>
+      	   		   <boardgamepublisher objectid="22447">Bibelot Games</boardgamepublisher>
+      	   		   <boardgameversion objectid="164006">Bibelot Games Reliquary Collection edition</boardgameversion>
+      	      	      	   		   <boardgamepublisher objectid="5231">Carrom Art</boardgamepublisher>
+      	   		   <boardgamefamily objectid="26432">Category: Combinatorial</boardgamefamily>
+      	   		   <boardgamefamily objectid="78573">Components: 7 x 7 Grids</boardgamefamily>
+      	   		   <boardgamefamily objectid="111963">Components: Cloth Boards</boardgamefamily>
+      	   		   <boardgamefamily objectid="73590">Containers: Drawstring Bag</boardgamefamily>
+      	   		   <boardgamefamily objectid="8374">Crowdfunding: Kickstarter</boardgamefamily>
+      	   		   <boardgamefamily objectid="97245">Digital Implementations: Ai Ai</boardgamefamily>
+      	   		   <boardgamefamily objectid="115126">Digital Implementations: Play Abstract Games</boardgamefamily>
+      	   		   <boardgamefamily objectid="70948">Digital Implementations: Tabletopia</boardgamefamily>
+      	   		   <boardgamemechanic objectid="2043">Enclosure</boardgamemechanic>
+      	   		   <boardgameversion objectid="249026">Game Crafter edition</boardgameversion>
+      	   		   <boardgamepublisher objectid="2456">The Game Crafter, LLC</boardgamepublisher>
+      	   		   <videogamebg objectid="483337">Gamiko</videogamebg>
+      	   		   <boardgamemechanic objectid="2676">Grid Movement</boardgamemechanic>
+      	   		   <boardgameeditor objectid="170346">Dario Jara</boardgameeditor>
+      	   		   <boardgamepublisher objectid="47771">Lemery Games</boardgamepublisher>
+      	   		   <boardgameversion objectid="792382">Lemery Games English box edition</boardgameversion>
+      	   		   <boardgameversion objectid="792387">Lemery Games English pouch edition</boardgameversion>
+      	   		   <boardgamepublisher objectid="7938">Ludens Spirit</boardgamepublisher>
+      	   		   <boardgameexpansion objectid="477637">Ludos: Challenges of Europe</boardgameexpansion>
+      	   		   <boardgameexpansion objectid="477638">Ludos: Heroes of Europe</boardgameexpansion>
+      	   		   <boardgameexpansion objectid="477639">Ludos: Oracles of Europe</boardgameexpansion>
+      	   		   <boardgamepublisher objectid="2547">Masters Games</boardgamepublisher>
+      	   		   <boardgameversion objectid="639258">Masters Games English edition 2022</boardgameversion>
+      	   		   <boardgamecategory objectid="1035">Medieval</boardgamecategory>
+      	   		   <boardgamecompilation objectid="96628">Miscellaneous Game Compilation</boardgamecompilation>
+      	   		   <boardgameversion objectid="568327">New Venture English edition</boardgameversion>
+      	   		   <boardgamepublisher objectid="5915">NewVenture Games</boardgamepublisher>
+      	      	      	   		   <boardgamefamily objectid="61979">Players: Two-Player Only Games</boardgamefamily>
+      	   		   <boardgamecompilation objectid="133641">The Reliquary Collection</boardgamecompilation>
+      	   		   <boardgameeditor objectid="85194">Jeremy Rozenhart</boardgameeditor>
+      	   		   <boardgamefamily objectid="115783">Series: LUDOS Europe (Lemery Games)</boardgamefamily>
+      	   		   <boardgamefamily objectid="18186">Series: The Reliquary Collection (Bibelot Games)</boardgamefamily>
+      	   		   <boardgamepublisher objectid="9453">Simcreations</boardgamepublisher>
+      	   		   <boardgameartist objectid="173643">Tímea Kőszegi</boardgameartist>
+      	   		   <boardgamefamily objectid="4049">Traditional Games: Tafl</boardgamefamily>
+      	   		   <boardgameartist objectid="163622">Lívia Varga</boardgameartist>
+      	   		   <boardgamemechanic objectid="2015">Variable Player Powers</boardgamemechanic>
+      
+   <poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="7">
+			
+		<results numplayers="1">		
+					<result value="Best" numvotes="0" />
+					<result value="Recommended" numvotes="1" />
+					<result value="Not Recommended" numvotes="3" />
+				</results>					
+			
+		<results numplayers="2">		
+					<result value="Best" numvotes="6" />
+					<result value="Recommended" numvotes="1" />
+					<result value="Not Recommended" numvotes="0" />
+				</results>					
+			
+		<results numplayers="2+">		
+					<result value="Best" numvotes="0" />
+					<result value="Recommended" numvotes="0" />
+					<result value="Not Recommended" numvotes="4" />
+				</results>					
+	</poll>
+<poll-summary name="suggested_numplayers"  title="User Suggested Number of Players">
+  <result name="bestwith" value="Best with 2 players" />
+  <result name="recommmendedwith" value="Recommended with 2 players" />
+</poll-summary>
+
+   <poll name="language_dependence" title="Language Dependence" totalvotes="6">
+			
+		<results>		
+					<result level="1" value="No necessary in-game text" numvotes="6" />
+					<result level="2" value="Some necessary text - easily memorized or small crib sheet" numvotes="0" />
+					<result level="3" value="Moderate in-game text - needs crib sheet or paste ups" numvotes="0" />
+					<result level="4" value="Extensive use of text - massive conversion needed to be playable" numvotes="0" />
+					<result level="5" value="Unplayable in another language" numvotes="0" />
+				</results>					
+	</poll>
+
+   <poll name="suggested_playerage" title="User Suggested Player Age" totalvotes="5">
+			<results>		
+					<result value="2" numvotes="0" />
+					<result value="3" numvotes="0" />
+					<result value="4" numvotes="0" />
+					<result value="5" numvotes="1" />
+					<result value="6" numvotes="3" />
+					<result value="8" numvotes="0" />
+					<result value="10" numvotes="1" />
+					<result value="12" numvotes="0" />
+					<result value="14" numvotes="0" />
+					<result value="16" numvotes="0" />
+					<result value="18" numvotes="0" />
+					<result value="21 and up" numvotes="0" />
+				</results>					
+	</poll>
+
+
+   
+
+      <statistics>
+	   <ratings>
+		   <usersrated>78</usersrated>
+		   <average>6.78974</average>
+		   <bayesaverage>5.53586</bayesaverage>
+
+		   <ranks>
+			   				   				   <rank type="subtype" id="1" name="boardgame" friendlyname="Board Game Rank" value="15859" bayesaverage="5.53586" />
+				   			   				   				   <rank type="family" id="4666" name="abstracts" friendlyname="Abstract Game Rank" value="709" bayesaverage="5.6427" />
+				   			   		   </ranks>
+
+		   <stddev>1.68177</stddev>
+		   <median>0</median>
+		   <owned>204</owned>
+		   <trading>0</trading>
+		   <wanting>0</wanting>
+		   <wishing>30</wishing>
+		   <numcomments>34</numcomments>
+		   <numweights>8</numweights>
+		   <averageweight>2.625</averageweight>
+	   </ratings>
+   </statistics>
+
+
+</boardgame>
+
+</boardgames>

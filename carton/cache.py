@@ -7,11 +7,16 @@ from pathlib import Path
 from cartucho import ReturnCache
 from cartucho.backends import MemoryBackend
 
+# Cache file of the CLI, relative to the current directory, so it is kept with the project it is run from
+CLI_CACHE_FILE = Path('cache') / 'bgg.pickle'
 
-def default_cache_file() -> Path:
-    """Return CARTON_CACHE_FILE, or a file in the user cache directory."""
+
+def default_cache_file(default: Path | None = None) -> Path:
+    """Return CARTON_CACHE_FILE, or else default, or else a file in the user cache directory."""
     if cache_file := os.environ.get('CARTON_CACHE_FILE'):
         return Path(cache_file)
+    if default is not None:
+        return default
     cache_home = os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache'
     return Path(cache_home) / 'carton' / 'bgg.pickle'
 
@@ -25,7 +30,7 @@ def load_cache(path: str | Path) -> ReturnCache:
 
     path = Path(path)
     if not path.exists():
-        logger.debug(f"No cache found in {path}, starting with an empty one")
+        logger.info(f"No cache found in {path}, starting with an empty one")
         return ReturnCache(MemoryBackend())
 
     try:
@@ -35,7 +40,7 @@ def load_cache(path: str | Path) -> ReturnCache:
         logger.warning(f"Unable to load cache from {path}, starting with an empty one: {error}")
         return ReturnCache(MemoryBackend())
 
-    logger.debug(f"Loaded {len(cache)} cache entries from {path}")
+    logger.info(f"Loaded {len(cache)} cache entries from {path}")
     return cache
 
 
@@ -57,4 +62,4 @@ def save_cache(cache: ReturnCache, path: str | Path) -> None:
         logger.warning(f"Unable to save cache to {path}: {error}")
         return
 
-    logger.debug(f"Saved {len(cache)} cache entries to {path}")
+    logger.info(f"Saved {len(cache)} cache entries to {path}")

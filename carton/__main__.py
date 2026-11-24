@@ -9,21 +9,26 @@ import sys
 from collections.abc import Awaitable, Callable
 from typing import TextIO
 
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from dotenv import load_dotenv
+from pydantic import BaseModel, ValidationError
 
 from .auth import bgg_login
-from .cache import default_cache_file, load_cache, save_cache
+from .cache import CLI_CACHE_FILE, default_cache_file, load_cache, save_cache
+from .failures import configure_failure_recording
+from .formats import OUTPUT_FORMATS, write_output
 from .models.boardgame import BGGGame
 from .models.recommendation import Recommendation, RecommendationCriteria
 from .providers import BggGameNotFoundError, BggProvider, BggUserNotFoundError
 from .recommender import recommend
 
-OUTPUT_FORMATS = ('csv', 'json')
-
 
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     if args is None:
         args = sys.argv[1:]
+
+    # Environment variables from a .env file in the current directory, if it exists, are used as
+    # defaults. Variables already set in the environment take precedence.
+    load_dotenv('.env')
 
     # Every API endpoint should have an equivalent command, see docs/adr/0002-cli-and-api-parity.md
     parser = argparse.ArgumentParser(description='Manage board gaming sessions with BoardGameGeek data')
@@ -43,9 +48,12 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
                                help='Output format (default: csv)')
     common_parser.add_argument('--output', '-o', type=str, default='-',
                                help='File to write the result to (default: standard output)')
-    common_parser.add_argument('--cache-file', type=str, default=str(default_cache_file()),
+    common_parser.add_argument('--cache-file', type=str, default=str(default_cache_file(CLI_CACHE_FILE)),
                                help='File where BoardGameGeek games are cached '
                                     '(or CARTON_CACHE_FILE environment variable, default: %(default)s)')
+    common_parser.add_argument('--failures-dir', type=str, default=os.environ.get('CARTON_FAILURES_DIR'),
+                               help='Directory where BoardGameGeek responses that cause errors are stored, '
+                                    'to reproduce them (or CARTON_FAILURES_DIR environment variable)')
     common_parser.add_argument('--no-cache', action='store_true',
                                help='Request every game to BoardGameGeek without reading or updating the cache')
 
@@ -111,42 +119,6 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     return parsed_args
 
 
-def _csv_value(value) -> str | int | float | bool | None:
-    """Flatten a game field value into a single CSV cell."""
-    if isinstance(value, set | list):
-        return ', '.join(sorted(str(v) for v in value))
-    if isinstance(value, BaseModel):
-        return str(value)
-    return value
-
-
-def write_collection(games: list[BGGGame], output: TextIO, output_format: str = 'csv') -> None:
-    if output_format == 'json':
-        output.write(TypeAdapter(list[BGGGame]).dump_json(games, indent=2).decode())
-        output.write('\n')
-        return
-
-    writer = csv.DictWriter(output, fieldnames=list(BGGGame.model_fields))
-    writer.writeheader()
-    for game in games:
-        writer.writerow({field: _csv_value(getattr(game, field)) for field in BGGGame.model_fields})
-
-
-def write_recommendations(recommendations: list[Recommendation], output: TextIO,
-                          output_format: str = 'csv') -> None:
-    if output_format == 'json':
-        output.write(TypeAdapter(list[Recommendation]).dump_json(recommendations, indent=2).decode())
-        output.write('\n')
-        return
-
-    score_fields = [field for field in Recommendation.model_fields if field != 'game']
-    writer = csv.DictWriter(output, fieldnames=score_fields + list(BGGGame.model_fields))
-    writer.writeheader()
-    for recommendation in recommendations:
-        writer.writerow({field: getattr(recommendation, field) for field in score_fields}
-                        | {field: _csv_value(getattr(recommendation.game, field)) for field in BGGGame.model_fields})
-
-
 def read_game_ids(games_file: TextIO) -> list[int]:
     """Read BoardGameGeek ids from a file with one id per line, or a CSV or JSON written by 'collection'.
 
@@ -186,12 +158,12 @@ def _run_bgg[T](args: argparse.Namespace, operation: Callable[[BggProvider], Awa
             save_cache(cache, args.cache_file)
 
 
-def _write_output[T](args: argparse.Namespace, writer: Callable[[T, TextIO, str], None], result: T) -> None:
+def _write_output[M: BaseModel](args: argparse.Namespace, items: list[M], item_type: type[M]) -> None:
     if args.output == '-':
-        writer(result, sys.stdout, args.format)
+        write_output(items, item_type, sys.stdout, args.format)
     else:
         with open(args.output, 'w', newline='') as output:
-            writer(result, output, args.format)
+            write_output(items, item_type, output, args.format)
 
 
 def collection(args: argparse.Namespace) -> int:
@@ -203,7 +175,7 @@ def collection(args: argparse.Namespace) -> int:
         logger.error(f"BoardGameGeek user '{args.user}' not found")
         return 1
 
-    _write_output(args, write_collection, games)
+    _write_output(args, games, BGGGame)
     return 0
 
 
@@ -240,7 +212,7 @@ def recommend_games(args: argparse.Namespace) -> int:
         logger.error(str(error))
         return 1
 
-    _write_output(args, write_recommendations, recommendations)
+    _write_output(args, recommendations, Recommendation)
     return 0
 
 
@@ -258,6 +230,7 @@ def main(args: list[str] | None = None) -> int:
     if parsed_args.verbose < 4:
         logging.getLogger('httpcore2').propagate = False
         logging.getLogger('httpx2').propagate = False
+    configure_failure_recording(parsed_args.failures_dir)
 
     match parsed_args.command:
         case 'collection':

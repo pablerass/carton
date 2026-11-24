@@ -6,10 +6,14 @@ services:
         cartucho: ../cartucho
     image: carton
     env_file: .env
+    environment:
+      # The cache and failures are kept in the repository, the same cache used by the CLI run from it.
+      # Its directories are created by carton, which runs as user 1000, only when needed
+      CARTON_CACHE_FILE: /carton/cache/bgg.pickle
+      # Failed BGG responses are stored in ./logs/failures, see docs/adr/0003-failure-recording.md
+      CARTON_FAILURES_DIR: /carton/logs/failures
     ports:
       - "${CARTON_PORT:-8000}:8000"
     volumes:
-      - cache:/data
-
-volumes:
-  cache:
+      # The repository is mounted, instead of the cache and logs directories, as Docker would create them owned by root
+      - .:/carton

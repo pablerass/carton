@@ -144,3 +144,9 @@ cython_debug/
 # Docker compose export directory
 output/*
 !output/.gitkeep
+
+# BoardGameGeek cache, shared by the CLI and docker compose
+cache/
+
+# Logs, kept by docker compose in the logs directory
+logs/

@@ -1,3 +1,6 @@
+import csv
+import io
+
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
@@ -108,6 +111,54 @@ def test_user_collection(client, provider):
     assert game["rank"] == 500
 
 
+@pytest.mark.parametrize('headers, params', [
+    ({"Accept": "text/csv"}, {}),
+    ({}, {"format": "csv"}),
+    ({"Accept": "application/json"}, {"format": "csv"}),  # The query parameter overrides the header
+])
+def test_user_collection_csv(client, provider, headers, params):
+    provider.collection_result = [
+        BGGGame(name="Catan", bgg_id=13, designers={BGGDesigner(name="Klaus Teuber", bgg_id=11)}),
+    ]
+
+    response = client.get("/users/alice/collection", headers=headers, params=params)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.headers["content-disposition"] == 'attachment; filename="alice-collection.csv"'
+    assert "Accept" in response.headers["vary"]
+    [game] = csv.DictReader(io.StringIO(response.text))
+    assert game["name"] == "Catan"
+    assert game["bgg_id"] == "13"
+    assert game["designers"] == "Klaus Teuber"
+
+
+def test_user_collection_csv_filename_is_sanitized(client, provider):
+    response = client.get('/users/a"b c/collection', params={"format": "csv"})
+
+    assert response.headers["content-disposition"] == 'attachment; filename="a_b_c-collection.csv"'
+
+
+def test_user_collection_json_is_not_downloaded(client, provider):
+    response = client.get("/users/alice/collection", headers={"Accept": "application/json"})
+
+    assert response.headers["content-type"] == "application/json"
+    assert "content-disposition" not in response.headers
+    assert response.json() == []
+
+
+@pytest.mark.parametrize('headers, params, status_code', [
+    ({"Accept": "text/html"}, {}, 406),
+    ({}, {"format": "xml"}, 422),
+])
+def test_user_collection_unsupported_format(client, provider, headers, params, status_code):
+    provider.collection_result = BggUserNotFoundError("alice")  # BGG is not requested
+
+    response = client.get("/users/alice/collection", headers=headers, params=params)
+
+    assert response.status_code == status_code
+
+
 @pytest.mark.parametrize('error, status_code', [
     (BggUserNotFoundError("alice"), 404),
     (TimeoutError(), 504),
@@ -181,3 +232,17 @@ def test_recommend_errors(client, provider, error, status_code):
     response = client.post("/recommend", json={"players": 3, "time": 90, "games": [1]})
 
     assert response.status_code == status_code
+
+
+def test_recommend_csv(client, provider):
+    provider.games_result = _recommendation_games()
+
+    response = client.post("/recommend", headers={"Accept": "text/csv"},
+                           json={"players": 3, "time": 90, "complexity": 2, "games": [13, 230802, 233078]})
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.headers["content-disposition"] == 'attachment; filename="recommendations.csv"'
+    recommendations = list(csv.DictReader(io.StringIO(response.text)))
+    assert [r["name"] for r in recommendations] == ["Azul", "Catan"]
+    assert {"score", "players_score", "bgg_id"} <= set(recommendations[0])

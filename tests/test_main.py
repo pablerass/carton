@@ -14,6 +14,8 @@ from carton.providers import BggGameNotFoundError, BggUserNotFoundError
 def clean_environment(monkeypatch, tmp_path):
     for var in ("BGG_USER", "BGG_PASSWORD", "BGG_API_KEY"):
         monkeypatch.delenv(var, raising=False)
+    # Avoid loading the .env file of the working directory
+    monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CARTON_CACHE_FILE", str(tmp_path / "cache.pickle"))
 
 
@@ -33,7 +35,7 @@ def test_parse_args_requires_command():
 
 # collection
 
-def test_parse_args_collection_uses_environment(monkeypatch):
+def test_parse_args_collection_uses_environment(monkeypatch, tmp_path):
     monkeypatch.setenv("BGG_USER", "alice")
     monkeypatch.setenv("BGG_API_KEY", "key")
 
@@ -44,6 +46,15 @@ def test_parse_args_collection_uses_environment(monkeypatch):
     assert args.bgg_api_key == "key"
     assert args.format == "csv"
     assert args.output == "-"
+    assert args.cache_file == str(tmp_path / "cache.pickle")
+
+
+def test_parse_args_default_cache_file(monkeypatch):
+    monkeypatch.delenv("CARTON_CACHE_FILE")
+    monkeypatch.setenv("BGG_USER", "alice")
+    monkeypatch.setenv("BGG_API_KEY", "key")
+
+    assert carton_main.parse_args(["collection"]).cache_file == "cache/bgg.pickle"
 
 
 def test_parse_args_collection_user_argument(monkeypatch):
@@ -51,6 +62,22 @@ def test_parse_args_collection_user_argument(monkeypatch):
     monkeypatch.setenv("BGG_API_KEY", "key")
 
     assert carton_main.parse_args(["collection", "bob"]).user == "bob"
+
+
+def test_parse_args_loads_env_file(tmp_path):
+    (tmp_path / ".env").write_text("BGG_USER=alice\nBGG_API_KEY=key\n")
+
+    args = carton_main.parse_args(["collection"])
+
+    assert args.user == "alice"
+    assert args.bgg_api_key == "key"
+
+
+def test_parse_args_environment_overrides_env_file(monkeypatch, tmp_path):
+    (tmp_path / ".env").write_text("BGG_USER=alice\nBGG_API_KEY=key\n")
+    monkeypatch.setenv("BGG_USER", "bob")
+
+    assert carton_main.parse_args(["collection"]).user == "bob"
 
 
 @pytest.mark.parametrize('environment, args', [
@@ -244,7 +271,7 @@ def test_read_game_ids_from_collection_output(output_format):
     games = [*_games(), BGGGame(name="Azul", bgg_id=230802, designers={BGGDesigner(name="Michael Kiesling", bgg_id=7),
                                                                        BGGDesigner(name="Other, Designer", bgg_id=8)})]
     output = io.StringIO()
-    carton_main.write_collection(games, output, output_format)
+    carton_main.write_output(games, BGGGame, output, output_format)
     output.seek(0)
 
     assert carton_main.read_game_ids(output) == [13, 230802]

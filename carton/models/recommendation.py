@@ -29,9 +29,9 @@ class Recommendation(BaseModel):
     """A recommended game, with its overall score and the score for each criterion, from 0 to 1."""
     model_config = ConfigDict(extra="forbid")
 
-    game: BGGGame
     score: Score
     players_score: Score
     time_score: Score
     complexity_score: Score
     rating_score: Score
+    game: BGGGame  # Last, so the scores are the first CSV columns

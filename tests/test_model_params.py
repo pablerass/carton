@@ -2,7 +2,7 @@ import pytest
 from pydantic import PositiveInt, TypeAdapter, ValidationError
 
 from carton.models.intervals import Interval, Intervals
-from carton.models.params import MinAge, Players, PlayersInterval, PlayTime
+from carton.models.params import MinAge, Players, PlayersInterval, PlayTime, Year
 
 
 def test_intervals():
@@ -46,3 +46,14 @@ def test_min_age():
 
     with pytest.raises(ValidationError):
         TypeAdapter(MinAge).validate_python(0)
+
+
+@pytest.mark.parametrize('year', [2024, 1, -100])
+def test_year(year):
+    assert TypeAdapter(Year).validate_python(year) == year
+
+
+@pytest.mark.parametrize('year', [0, 10000])
+def test_invalid_year(year):
+    with pytest.raises(ValidationError):
+        TypeAdapter(Year).validate_python(year)

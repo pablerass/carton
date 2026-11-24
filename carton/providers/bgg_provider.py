@@ -9,6 +9,7 @@ import xmltodict
 from cartucho import Cacheable, ReturnCache, cached_method
 from pydantic import ValidationError
 
+from ..failures import recording_failures, response_context
 from ..models.boardgame import BGGDesigner, BGGGame
 from ..models.params import Players, PlayersInterval, PlayTime
 from ..models.poll import MultilevelPoll, Poll
@@ -64,10 +65,13 @@ def _parse_polls(polls_response: list[dict] | dict | None) -> dict[str, Poll | M
     if 'language_dependence' in results:
         polls['language_dependence'] = Poll.from_list(
             _as_list(results['language_dependence']['result']), '@level', '@numvotes')
-    if 'suggested_numplayers' in results:
+    # Numbers of players without votes, e.g. in upcoming games, may come without any <result> element
+    numplayers_results = [{**numplayers_results, 'result': _as_list(numplayers_results['result'])}
+                          for numplayers_results in _as_list(results.get('suggested_numplayers'))
+                          if numplayers_results.get('result')]
+    if numplayers_results:
         polls['suggested_numplayers'] = MultilevelPoll.from_list(
-            [{**numplayers_results, 'result': _as_list(numplayers_results['result'])}
-             for numplayers_results in _as_list(results['suggested_numplayers'])],
+            numplayers_results,
             choice_1_key='@numplayers', votes_1_key='result',
             choice_2_key='@value', votes_2_key='@numvotes')
     if 'suggested_playerage' in results:
@@ -123,6 +127,9 @@ class BggProvider(Cacheable):
 
     Games obtained by id are stored in `return_cache`, if any, and reused instead
     of requesting them again. Each BGG url has its own entries.
+
+    Responses with error status codes or that cannot be processed are recorded as
+    failures, see carton.failures.
     """
     cache_id_attributes = ('url',)
 
@@ -252,7 +259,8 @@ class BggProvider(Cacheable):
             async with self.__requests_semaphore:
                 await self._throttle()
                 response = await self._client.get(url, params=params)
-            response.raise_for_status()
+            with recording_failures(response_context(response)):
+                response.raise_for_status()
 
             if response.status_code != 202:
                 return response
@@ -287,113 +295,116 @@ class BggProvider(Cacheable):
             params={'stats': 1})
 
         logger.debug(f"Found game {id}")
-        boardgame_response = xmltodict.parse(response.text)['boardgames']['boardgame']
-        # Unknown ids are answered with 200 and an <error message="Item not found"/> element
-        if 'error' in boardgame_response:
-            raise BggGameNotFoundError([id])
+        with recording_failures(response_context(response), expected=(BggGameNotFoundError,)):
+            boardgame_response = xmltodict.parse(response.text)['boardgames']['boardgame']
+            # Unknown ids are answered with 200 and an <error message="Item not found"/> element
+            if 'error' in boardgame_response:
+                raise BggGameNotFoundError([id])
 
-        try:
-
-            name_info = boardgame_response['name']
-            if not isinstance(name_info, list):
-                name_info = [name_info]
-            name = next(name['#text'] for name in name_info if name.get('@primary', False))
-
-            # Some games (e.g. many expansions) have no designer credited
-            designers = [BGGDesigner(name=designer['#text'], bgg_id=designer['@objectid'])
-                         for designer in _as_list(boardgame_response.get('boardgamedesigner'))]
-
-            # Expansions link their base games with inbound <boardgameexpansion> elements,
-            # while base games link their expansions without the inbound attribute
-            is_expansion = any(e.get('@inbound') == 'true'
-                               for e in _as_list(boardgame_response.get('boardgameexpansion')))
-
-            polls = _parse_polls(boardgame_response.get('poll'))
-            # TODO: Readd this
-            # poll_summary = _parse_polls_summary(boardgame_response['poll-summary'])
-
-            # Values are validated as MinAge, Year... when BGGGame is created, so invalid
-            # ones are discarded here; ValidationError is a ValueError too
-            min_age: int | None = int(boardgame_response['age'])
-            if not 0 < min_age:
-                min_age = None
-                logger.warning(f'Unable to obtain min_age for {name}')
-
-            players = None
             try:
-                players = Players(intervals=[PlayersInterval(lower=boardgame_response['minplayers'],
-                                                             upper=boardgame_response['maxplayers'])])
-            except ValidationError:
-                logger.warning(f'Unable to obtain players for {name}')
 
-            play_time = None
-            try:
-                play_time = PlayTime(lower=boardgame_response['minplaytime'],
-                                     upper=boardgame_response['maxplaytime'])
-            except ValidationError:
-                logger.warning(f'Unable to obtain play_time for {name}')
+                name_info = boardgame_response['name']
+                if not isinstance(name_info, list):
+                    name_info = [name_info]
+                name = next(name['#text'] for name in name_info if name.get('@primary', False))
 
-            published = None
-            try:
-                published = int(boardgame_response['yearpublished'])
-            except ValueError:
-                logger.warning(f'Unable to obtain year for {name}')
+                # Some games (e.g. many expansions) have no designer credited
+                designers = [BGGDesigner(name=designer['#text'], bgg_id=designer['@objectid'])
+                             for designer in _as_list(boardgame_response.get('boardgamedesigner'))]
 
-            community_min_age = None
-            playerage_poll = polls.get('suggested_playerage')
-            if isinstance(playerage_poll, Poll):
-                poll_values = playerage_poll.winner()
+                # Expansions link their base games with inbound <boardgameexpansion> elements,
+                # while base games link their expansions without the inbound attribute
+                is_expansion = any(e.get('@inbound') == 'true'
+                                   for e in _as_list(boardgame_response.get('boardgameexpansion')))
+
+                polls = _parse_polls(boardgame_response.get('poll'))
+                # TODO: Readd this
+                # poll_summary = _parse_polls_summary(boardgame_response['poll-summary'])
+
+                # Values are validated as MinAge, Year... when BGGGame is created, so invalid
+                # ones are discarded here; ValidationError is a ValueError too
+                min_age: int | None = int(boardgame_response['age'])
+                if not 0 < min_age:
+                    min_age = None
+                    logger.warning(f'Unable to obtain min_age for {name}')
+
+                players = None
                 try:
-                    # Choices such as '21 and up' are not numbers
-                    community_min_age = int(poll_values)
+                    players = Players(intervals=[PlayersInterval(lower=boardgame_response['minplayers'],
+                                                                 upper=boardgame_response['maxplayers'])])
+                except ValidationError:
+                    logger.warning(f'Unable to obtain players for {name}')
+
+                play_time = None
+                try:
+                    play_time = PlayTime(lower=boardgame_response['minplaytime'],
+                                         upper=boardgame_response['maxplaytime'])
+                except ValidationError:
+                    logger.warning(f'Unable to obtain play_time for {name}')
+
+                # BGG returns 0 as year when it is unknown, e.g. in traditional games,
+                # while years before Christ are negative
+                published = None
+                try:
+                    published = int(boardgame_response['yearpublished']) or None
                 except ValueError:
-                    logger.warning(f'Unable to obtain community_min_age with {poll_values} for {name}')
+                    logger.warning(f'Unable to obtain year for {name}')
 
-            community_players = None
-            community_best_players = None
-            numplayers_poll = polls.get('suggested_numplayers')
-            if isinstance(numplayers_poll, MultilevelPoll):
-                community_players, community_best_players = _community_players(numplayers_poll)
+                community_min_age = None
+                playerage_poll = polls.get('suggested_playerage')
+                if isinstance(playerage_poll, Poll):
+                    poll_values = playerage_poll.winner()
+                    try:
+                        # Choices such as '21 and up' are not numbers
+                        community_min_age = int(poll_values)
+                    except ValueError:
+                        logger.warning(f'Unable to obtain community_min_age with {poll_values} for {name}')
 
-            # from pprint import pprint
-            # pprint(boardgame_response)
-            ratings = boardgame_response['statistics']['ratings']
-            # BGG returns 0 as average weight when the game has no weight votes
-            community_average_weight = float(ratings['averageweight']) or None
+                community_players = None
+                community_best_players = None
+                numplayers_poll = polls.get('suggested_numplayers')
+                if isinstance(numplayers_poll, MultilevelPoll):
+                    community_players, community_best_players = _community_players(numplayers_poll)
 
-            num_ratings = int(ratings['usersrated'])
+                # from pprint import pprint
+                # pprint(boardgame_response)
+                ratings = boardgame_response['statistics']['ratings']
+                # BGG returns 0 as average weight when the game has no weight votes
+                community_average_weight = float(ratings['averageweight']) or None
 
-            # BGG returns 0 as average when the game has no ratings, and as geek
-            # rating (bayesian average) when it has too few ratings to get one
-            rating = float(ratings['average']) or None
-            geek_rating = float(ratings['bayesaverage']) or None
+                num_ratings = int(ratings['usersrated'])
 
-            # Board Game Rank is 'Not Ranked' for games without enough ratings
-            rank = next((int(r['@value']) for r in _as_list((ratings.get('ranks') or {}).get('rank'))
-                         if r['@type'] == 'subtype' and r['@name'] == 'boardgame' and r['@value'].isdigit()),
-                        None)
+                # BGG returns 0 as average when the game has no ratings, and as geek
+                # rating (bayesian average) when it has too few ratings to get one
+                rating = float(ratings['average']) or None
+                geek_rating = float(ratings['bayesaverage']) or None
 
-            boardgame = BGGGame(
-                name=name,
-                designers=designers,
-                min_age=min_age,
-                players=players,
-                play_time=play_time,
-                published=published,
-                is_expansion=is_expansion,
-                bgg_id=id,
-                community_min_age=community_min_age,
-                community_players=community_players,
-                community_best_players=community_best_players,
-                community_average_weight=community_average_weight,
-                rating=rating,
-                geek_rating=geek_rating,
-                num_ratings=num_ratings,
-                rank=rank
-            )
-        except Exception:
-            logger.error(f"Error obtaining {id} boardgame from response")
-            raise
+                # Board Game Rank is 'Not Ranked' for games without enough ratings
+                rank = next((int(r['@value']) for r in _as_list((ratings.get('ranks') or {}).get('rank'))
+                             if r['@type'] == 'subtype' and r['@name'] == 'boardgame' and r['@value'].isdigit()),
+                            None)
+
+                boardgame = BGGGame(
+                    name=name,
+                    designers=designers,
+                    min_age=min_age,
+                    players=players,
+                    play_time=play_time,
+                    published=published,
+                    is_expansion=is_expansion,
+                    bgg_id=id,
+                    community_min_age=community_min_age,
+                    community_players=community_players,
+                    community_best_players=community_best_players,
+                    community_average_weight=community_average_weight,
+                    rating=rating,
+                    geek_rating=geek_rating,
+                    num_ratings=num_ratings,
+                    rank=rank
+                )
+            except Exception:
+                logger.error(f"Error obtaining {id} boardgame from response")
+                raise
 
         logger.info(f"Obtained boardgame {boardgame.name} with id {id}")
         return boardgame
@@ -408,23 +419,24 @@ class BggProvider(Cacheable):
 
         # TUNE: Remove of format better this log line
         logger.debug(f"Found {response.text} games for name {name}")
-        try:
-            response_items = xmltodict.parse(response.text)['items']
-            match (int(response_items['@total'])):
-                case 0:
-                    # TUNE: Return none if no game was found
-                    logger.warning(f"No boardgame found for '{name}'")
-                    return None
-                case 1:
-                    boardgame_id = response_items['item']['@id']
-                case _:
-                    # TUNE: At the moment, return the first one. This happens in
-                    # games with multiple versions such as Citadels
-                    logger.warning(f"More than one boardgame found for '{name}'")
-                    boardgame_id = response_items['item'][0]['@id']
-        except Exception:
-            logger.error(f"Error obtaining '{name}' boardgame id from response {response.text}")
-            raise
+        with recording_failures(response_context(response)):
+            try:
+                response_items = xmltodict.parse(response.text)['items']
+                match (int(response_items['@total'])):
+                    case 0:
+                        # TUNE: Return none if no game was found
+                        logger.warning(f"No boardgame found for '{name}'")
+                        return None
+                    case 1:
+                        boardgame_id = response_items['item']['@id']
+                    case _:
+                        # TUNE: At the moment, return the first one. This happens in
+                        # games with multiple versions such as Citadels
+                        logger.warning(f"More than one boardgame found for '{name}'")
+                        boardgame_id = response_items['item'][0]['@id']
+            except Exception:
+                logger.error(f"Error obtaining '{name}' boardgame id from response {response.text}")
+                raise
 
         logger.info(f"Obtained {boardgame_id} for '{name}' boardgame")
         return await self.boardgame_by_id(boardgame_id)
@@ -462,13 +474,14 @@ class BggProvider(Cacheable):
         # Keep collection order and remove duplicates, such as games owned in several versions
         boardgame_ids = {}
         for response in (base_response, expansions_response):
-            parsed_response = xmltodict.parse(response.text)
-            # BGG answers unknown users with 200 and an <errors> document instead of <items>
-            if 'errors' in parsed_response:
-                raise BggUserNotFoundError(user)
-            response_items = parsed_response['items']
-            # Ids are integers so they share cache entries with boardgame_by_id(<int>) calls
-            boardgame_ids.update((int(i['@objectid']), None) for i in _as_list(response_items.get('item')))
+            with recording_failures(response_context(response), expected=(BggUserNotFoundError,)):
+                parsed_response = xmltodict.parse(response.text)
+                # BGG answers unknown users with 200 and an <errors> document instead of <items>
+                if 'errors' in parsed_response:
+                    raise BggUserNotFoundError(user)
+                response_items = parsed_response['items']
+                # Ids are integers so they share cache entries with boardgame_by_id(<int>) calls
+                boardgame_ids.update((int(i['@objectid']), None) for i in _as_list(response_items.get('item')))
         return list(boardgame_ids)
 
     async def user_collection(self, user: str) -> list[BGGGame]:

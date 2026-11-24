@@ -1,0 +1,96 @@
+<boardgames termsofuse="https://boardgamegeek.com/xmlapi/termsofuse">
+			<boardgame objectid="461170">
+   <yearpublished>2026</yearpublished>
+   <minplayers>1</minplayers>
+   <maxplayers>4</maxplayers>
+   <playingtime>90</playingtime>
+   <minplaytime>60</minplaytime>
+   <maxplaytime>90</maxplaytime>
+   <age>15</age>
+
+   	   <name primary="true" sortindex="1">Sky Garden: Bonded Pair</name>
+   	   <name  sortindex="1">Зоосад: Небо – Неразлучники</name>
+   	   <name  sortindex="1">스카이 가든: 짝궁</name>
+   
+   <description>Sky Garden: Bonded Pair expansion adds several different birds to the Sky Garden base game: the Mandarin Duck (male and female), the Great White Pelican and the Rock Ptarmigan.
+
+Each bird will act as an advanced game piece that will score points in specific ways.
+
+</description>
+
+   	   <thumbnail>https://cf.geekdo-images.com/F_ageTeP6xkwvCwJTqvijQ__small/img/XSdBHN_XBHYnksjojJSX0nfK3mk=/fit-in/200x150/filters:strip_icc()/pic9391699.png</thumbnail>
+	   <image>https://cf.geekdo-images.com/F_ageTeP6xkwvCwJTqvijQ__original/img/4ctlw3wRqn-vp4Hj05KbbrUPYUU=/0x0/filters:format(png)/pic9391699.png</image>
+   
+   	   		   <boardgamecategory objectid="1042">Expansion for Base-game</boardgamecategory>
+      	   		   <boardgamepublisher objectid="44250">uchibacoya</boardgamepublisher>
+      	   		   <cardset objectid="120116"></cardset>
+      	   		   <boardgamefamily objectid="22184">Admin: Upcoming Releases</boardgamefamily>
+      	   		   <boardgamecategory objectid="1089">Animals</boardgamecategory>
+      	   		   <boardgamefamily objectid="45672">Animals: Birds</boardgamefamily>
+      	   		   <boardgamedesigner objectid="127626">Totsuca Chuo</boardgamedesigner>
+      	   		   <boardgamefamily objectid="64990">Components: Meeples (Animal) / Animeeples</boardgamefamily>
+      	   		   <boardgamepublisher objectid="34522">CrowD Games</boardgamepublisher>
+      	   		   <boardgamefamily objectid="8374">Crowdfunding: Kickstarter</boardgamefamily>
+      	   		   <boardgameversion objectid="785112">English edition</boardgameversion>
+      	   		   <boardgameversion objectid="809925">Korean edition</boardgameversion>
+      	   		   <boardgameversion objectid="785307">Russian edition</boardgameversion>
+      	   		   <boardgamemechanic objectid="2004">Set Collection</boardgamemechanic>
+      	   		   <boardgamefamily objectid="48871">Theme: Nature</boardgamefamily>
+      	   		   <boardgamefamily objectid="76846">Theme: Zoos, Aquaria, Safari Parks</boardgamefamily>
+      	   		   <boardgamemechanic objectid="2663">Turn Order: Time Track</boardgamemechanic>
+      	   		   <boardgamepublisher objectid="50075">Yellowstar Games</boardgamepublisher>
+      	   		   <boardgameexpansion objectid="447998" inbound="true">Sky Garden</boardgameexpansion>
+      
+   <poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="0">
+			
+		<results numplayers="4+">		
+				</results>					
+	</poll>
+<poll-summary name="suggested_numplayers"  title="User Suggested Number of Players">
+  <result name="bestwith" value="" />
+  <result name="recommmendedwith" value="(no votes)" />
+</poll-summary>
+
+   <poll name="language_dependence" title="Language Dependence" totalvotes="0">
+			
+		<results>		
+					<result level="1" value="No necessary in-game text" numvotes="0" />
+					<result level="2" value="Some necessary text - easily memorized or small crib sheet" numvotes="0" />
+					<result level="3" value="Moderate in-game text - needs crib sheet or paste ups" numvotes="0" />
+					<result level="4" value="Extensive use of text - massive conversion needed to be playable" numvotes="0" />
+					<result level="5" value="Unplayable in another language" numvotes="0" />
+				</results>					
+	</poll>
+
+   <poll name="suggested_playerage" title="User Suggested Player Age" totalvotes="0">
+	</poll>
+
+
+   
+
+      <statistics>
+	   <ratings>
+		   <usersrated>16</usersrated>
+		   <average>7.88125</average>
+		   <bayesaverage>0</bayesaverage>
+
+		   <ranks>
+			   				   				   <rank type="subtype" id="1" name="boardgame" friendlyname="Board Game Rank" value="Not Ranked" bayesaverage="Not Ranked" />
+				   			   		   </ranks>
+
+		   <stddev>1.31872</stddev>
+		   <median>0</median>
+		   <owned>464</owned>
+		   <trading>2</trading>
+		   <wanting>5</wanting>
+		   <wishing>13</wishing>
+		   <numcomments>18</numcomments>
+		   <numweights>0</numweights>
+		   <averageweight>0</averageweight>
+	   </ratings>
+   </statistics>
+
+
+</boardgame>
+
+</boardgames>

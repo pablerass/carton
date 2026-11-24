@@ -27,6 +27,7 @@ dependencies = [
   "pydantic",
   "xmltodict",
   "uvicorn",
+  "python-dotenv>=1.2.4",
 ]
 
 [project.urls]

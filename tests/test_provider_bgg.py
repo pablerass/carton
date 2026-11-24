@@ -1,6 +1,8 @@
 import time
+from pathlib import Path
 
 import pytest
+import xmltodict
 from cartucho import ReturnCache
 
 from carton.cache import load_cache, save_cache
@@ -369,6 +371,17 @@ def test_parse_polls_without_results():
     assert 'suggested_numplayers' not in polls
 
 
+def test_parse_polls_numplayers_without_votes():
+    # Upcoming games may have numbers of players without any <result> element
+    poll_response = xmltodict.parse(
+        '<poll name="suggested_numplayers" title="User Suggested Number of Players" totalvotes="0">'
+        '<results numplayers="4+"></results></poll>')['poll']
+
+    polls = _parse_polls(poll_response)
+
+    assert 'suggested_numplayers' not in polls
+
+
 async def test_boardgame_by_id_players(httpx_mock):
     httpx_mock.add_response(url=_boardgame_url(1), text=_boardgame_xml(1))
 
@@ -549,3 +562,26 @@ async def test_boardgames_by_id_not_found(httpx_mock):
             await bgg.boardgames_by_id([1, 2, 3])
 
     assert error.value.ids == [2, 3]
+
+
+FIXTURES_DIR = Path(__file__).parent / 'fixtures' / 'bgg'
+
+
+def _boardgame_fixture(id: int) -> str:
+    """Real BGG responses for games that were not processed before, see docs/adr/0003-failure-recording.md."""
+    return (FIXTURES_DIR / f'boardgame_{id}.xml').read_text()
+
+
+@pytest.mark.parametrize('id, name, published', [
+    (461170, 'Sky Garden: Bonded Pair', 2026),  # Upcoming expansion, number of players without votes
+    (33692, 'Brandubh', None),  # Traditional game, unknown year returned as 0
+    (21488, 'Petteia', -100),  # Ancient game, published before Christ
+])
+async def test_boardgame_by_id_corner_cases(httpx_mock, id, name, published):
+    httpx_mock.add_response(url=_boardgame_url(id), text=_boardgame_fixture(id))
+
+    async with BggProvider() as bgg:
+        boardgame = await bgg.boardgame_by_id(id)
+
+    assert boardgame.name == name
+    assert boardgame.published == published
